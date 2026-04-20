@@ -1,41 +1,44 @@
-
 from vkbottle.bot import Bot, Message
-from vkbottle import Keyboard, Callback, GroupTypes, GroupEventType
-from bot.keyboards import get_main_keyboard
 
-def setup_handlers(bot: Bot):
+from bot.keyboards import get_main_menu_keyboard
 
-    @bot.on.message(text="привет")
+
+def setup_basic_handlers(bot: Bot):
+    """Базовые хендлеры: приветствие, меню, помощь, информация о боте."""
+
+    @bot.on.message(text=["привет", "начать", "start", "Начать"])
     async def hello_handler(message: Message, user):
-        await message.answer(f"Привет, {user.first_name}!")
-
-    @bot.on.message(text="меню")
-    async def menu_handler(message: Message):
-        await message.answer("Выберите действие:", keyboard=get_main_keyboard())
-
-    # Единый обработчик для всех callback-кнопок
-    @bot.on.raw_event(GroupEventType.MESSAGE_EVENT, dataclass=GroupTypes.MessageEvent)
-    async def handle_callback(event: GroupTypes.MessageEvent):
-        payload = event.object.payload
-        cmd = payload.get("cmd")
-
-        # Отвечаем на callback, чтобы кнопка перестала "грузиться"
-        await bot.api.messages.send_message_event_answer(
-            event_id=event.object.event_id,
-            user_id=event.object.user_id,
-            peer_id=event.object.peer_id,
-            event_data='{"type": "show_snackbar", "text": "Команда принята!"}'
+        await message.answer(
+            f"Привет, {user.first_name}! Я бот-шаблон.\n"
+            "Используй клавиатуру для навигации.",
+            keyboard=get_main_menu_keyboard(),
         )
 
-        if cmd == "button_1":
-            await bot.api.messages.send(
-                peer_id=event.object.peer_id,
-                message="Вы нажали первую кнопку!",
-                random_id=0
-            )
-        elif cmd == "button_2":
-            await bot.api.messages.send(
-                peer_id=event.object.peer_id,
-                message="Вы нажали вторую кнопку!",
-                random_id=0
-            )
+    @bot.on.message(text=["меню", "Меню"])
+    async def menu_handler(message: Message):
+        await message.answer(
+            "Главное меню:",
+            keyboard=get_main_menu_keyboard(),
+        )
+
+    @bot.on.message(text=["помощь", "Помощь", "help"])
+    async def help_handler(message: Message):
+        await message.answer(
+            "Доступные команды:\n"
+            "• «Мои заметки» — список ваших заметок\n"
+            "• «Создать заметку» — пошаговое создание\n"
+            "• «Помощь» — это сообщение\n"
+            "• «О боте» — информация о боте\n\n"
+            "Также поддерживаются:\n"
+            "• Регулярные выражения (попробуйте написать число)\n"
+            "• Вложения (отправьте фото)",
+        )
+
+    @bot.on.message(text=["о боте", "О боте", "about"])
+    async def about_handler(message: Message):
+        await message.answer(
+            "Учебный шаблон VK-бота\n\n"
+            "Стек: vkbottle + SQLAlchemy + SQLite\n"
+            "Паттерн: Repository + Manager\n"
+            "Примеры: FSM, Middleware, Keyboards, Custom Rules, Error Handling",
+        )
